@@ -176,7 +176,7 @@
       w.appendChild(dd); dl.appendChild(w); return dd;
     }
     if (s.date) {
-      var dd = fact('التاريخ', fmtDate(s.date, s.exact));
+      var dd = fact((s.alts && s.alts.length) ? 'أول نشر' : 'التاريخ', fmtDate(s.date, s.exact));
       if (!s.exact) { var ap = el('span', 'bv-approx', ' (تقريبي)'); dd.appendChild(ap); }
     }
     if (s.secs > 0) fact('المدة', fmtDur(s.secs), 'ltr');
@@ -188,13 +188,19 @@
     inner.appendChild(watch);
     if (s.alts && s.alts.length) {
       var alts = el('div', 'bv-alts');
-      alts.appendChild(el('p', 'bv-alts-label', 'متاحة كمان على'));
+      alts.appendChild(el('p', 'bv-alts-label', 'النسخة دي موجودة كمان على'));
       var ul = el('ul');
       s.alts.forEach(function (a) {
         var li = el('li');
         var l = el('a', '', chName(a.ch));
         l.href = 'https://www.youtube.com/watch?v=' + a.id; l.target = '_blank'; l.rel = 'noreferrer noopener';
-        li.appendChild(l); ul.appendChild(li);
+        li.appendChild(l);
+        if (a.date) {
+          var dt = el('span', 'bv-alt-date', ' · ' + fmtDate(a.date, a.exact));
+          if (!a.exact) dt.appendChild(el('span', 'bv-approx', ' (تقريبي)'));
+          li.appendChild(dt);
+        }
+        ul.appendChild(li);
       });
       alts.appendChild(ul); inner.appendChild(alts);
     }
