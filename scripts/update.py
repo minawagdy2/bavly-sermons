@@ -166,9 +166,10 @@ def main():
     with open(DATA, encoding='utf-8') as f:
         rows = json.load(f)
     known = {r['id'] for r in rows}
+    byid = {r['id']: r for r in rows}
     os.makedirs(PHOTOS, exist_ok=True)
 
-    added, merged, skipped_other, failed = [], [], 0, 0
+    added, merged, skipped_other, failed, upgraded = [], [], 0, 0, []
     for channel_id, label in CHANNELS:
         try:
             entries = rss_new(channel_id)
@@ -178,6 +179,12 @@ def main():
             continue
         for vid, title, published in entries:
             if vid in known:
+                # نفس الفيديو موجود، لكن ممكن يكون تاريخه تقديري — الخلاصة عندها التاريخ بالظبط
+                row = byid.get(vid)
+                if row is not None and not row.get('exact') and published:
+                    row['date'] = published
+                    row['exact'] = True
+                    upgraded.append(vid)
                 continue
             if OTHER.search(title):
                 skipped_other += 1
@@ -214,7 +221,7 @@ def main():
     with open(DATA, 'w', encoding='utf-8') as f:
         json.dump(rows, f, ensure_ascii=False, separators=(',', ':'))
 
-    print('new:', len(added), '| merged into existing:', len(merged), '| skipped other clergy:', skipped_other, '| feeds failed:', failed)
+    print('new:', len(added), '| merged into existing:', len(merged), '| skipped other clergy:', skipped_other, '| feeds failed:', failed, '| dates upgraded:', len(upgraded))
     for vid, title in merged:
         print('  =', vid, title)
     for vid, title in added:
