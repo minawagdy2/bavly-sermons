@@ -511,7 +511,8 @@
         if (TALK.tr[id] !== null) {
           if (!TALK.tr[id]) {
             try {
-              var rr = await fetch('./tr/' + id + '.json', { cache: 'force-cache' });
+              // Revalidate cached transcripts so corrections reach returning visitors.
+              var rr = await fetch('./tr/' + id + '.json', { cache: 'no-cache' });
               TALK.tr[id] = rr.ok ? await rr.json() : null;
             } catch (e) { TALK.tr[id] = null; }
           }
