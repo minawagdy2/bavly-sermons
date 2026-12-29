@@ -15,7 +15,8 @@
     { name: 'Coptic Spirit', id: 'Coptic Spirit', url: 'https://www.youtube.com/channel/UCgOGOUjfcEYRtryX1BUvHog' },
     { name: 'قناة الحرية', id: 'AL Horreya TV', url: 'https://www.youtube.com/channel/UCf2RdyJddGKvfizYbWmZsEg' },
     { name: 'البابا شنودة كوكب القطر المصري', id: 'البابا شنودة كوكب', url: 'https://www.youtube.com/channel/UCllFD9bm-JbOJhPVt1y0Q-A' },
-    { name: 'مي سات', id: 'Mesat', url: 'https://www.youtube.com/channel/UCFEaK3sSFvXQIgE3jTjqxcA' }
+    { name: 'مي سات', id: 'Mesat', url: 'https://www.youtube.com/channel/UCFEaK3sSFvXQIgE3jTjqxcA' },
+    { name: 'مركز البابا اثناسيوس للتعليم المسيحي', id: 'مركز البابا اثناسيوس للتعليم المسيحي', url: 'https://www.youtube.com/channel/UC8gsrB99hxmi10HvWBvHJMQ' }
   ];
   var CH_NAME = {};
   CHANNELS.forEach(function (c) { CH_NAME[c.id] = c.name; });

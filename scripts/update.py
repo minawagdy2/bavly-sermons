@@ -33,6 +33,7 @@ CHANNELS = [
     ('UCf2RdyJddGKvfizYbWmZsEg', 'AL Horreya TV'),
     ('UCllFD9bm-JbOJhPVt1y0Q-A', 'البابا شنودة كوكب'),
     ('UCFEaK3sSFvXQIgE3jTjqxcA', 'Mesat'),
+    ('UC8gsrB99hxmi10HvWBvHJMQ', 'مركز البابا اثناسيوس للتعليم المسيحي'),
 ]
 
 # لازم اسم نيافته بصيغة من صيغ التوقير
