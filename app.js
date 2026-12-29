@@ -88,9 +88,9 @@
     var inner = el('div', 'bv-hero-inner');
     var portrait = el('div', 'bv-portrait');
     var pimg = new Image();
-    pimg.src = './portrait.webp';
+    pimg.src = './portrait.webp?v=2';
     pimg.alt = 'نيافة الأنبا بافلي';
-    pimg.width = 760; pimg.height = 950;
+    pimg.width = 820; pimg.height = 1101;
     pimg.decoding = 'async';
     portrait.appendChild(pimg);
     inner.appendChild(portrait);

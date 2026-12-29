@@ -450,7 +450,7 @@ a { color: inherit; }
 /* صورة نيافته في الواجهة */
 .bv-portrait {
     position: relative;
-    width: clamp(210px, 56vw, 340px);
+    width: clamp(220px, 58vw, 400px);
     margin: 0 auto -6px;
     animation: bv-rise 1s 0.05s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
