@@ -499,7 +499,7 @@ a { color: inherit; }
 .bv-topics-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
 .bv-topics-h { font-family: 'BV Amiri', serif; font-size: 1.1rem; color: var(--bv-ink); }
 .bv-topics-sub { font-size: 12px; color: var(--bv-ink-2); }
-.bv-topic-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: thin; align-items: center; }
+.bv-topic-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: thin; align-items: center; justify-content: flex-start; }
 .bv-chip-topic { border-color: #e3d6b8; }
 .bv-chip-topic.is-on { border-color: var(--bv-gold); }
 .bv-topic-wait { margin: 4px 0; }
