@@ -103,7 +103,7 @@
     inner.appendChild(el('p', 'bv-lede', 'مكتبة عظاته اللي على يوتيوب، مجموعة في مكان واحد. ابحث، اختار التقسيم اللي يناسبك، واتفرج من غير ما تدور في القنوات.'));
 
     var stats = el('div', 'bv-stats');
-    [[total, 'عظة في الفهرس'], [channelCount, 'قناة مصدر'], [newest ? fmtDate(newest.date, newest.exact) : '—', 'آخر عظة مضافة']].forEach(function (pair) {
+    [[total, 'عظة في الفهرس'], [channelCount, 'قناة عظاتها في الفهرس'], [newest ? fmtDate(newest.date, newest.exact) : '—', 'آخر عظة مضافة']].forEach(function (pair) {
       var s = el('div', 'bv-stat');
       s.appendChild(el('span', 'bv-stat-num', String(pair[0])));
       s.appendChild(el('span', 'bv-stat-label', pair[1]));
@@ -274,7 +274,7 @@
 
     var foot = el('footer', 'bv-foot');
     foot.appendChild(svgCross('bv-foot-cross'));
-    foot.appendChild(el('h3', 'bv-foot-h', 'من فين بنجمع العظات'));
+    foot.appendChild(el('h3', 'bv-foot-h', 'القنوات اللي بنتابعها'));
     var ul = el('ul', 'bv-sources');
     CHANNELS.forEach(function (c) {
       var li = el('li');
@@ -282,7 +282,7 @@
       li.appendChild(a); ul.appendChild(li);
     });
     foot.appendChild(ul);
-    foot.appendChild(el('p', 'bv-foot-note', 'الفهرس مبني على قنوات يوتيوب العامة اللي بتنشر عظات نيافته، وكل عظة بتفتح على مصدرها الأصلي. الصور المصغرة ملك أصحاب القنوات.'));
+    foot.appendChild(el('p', 'bv-foot-note', 'بنتابع القنوات دي كلها، واللي منها عظات داخلة الفهرس هي اللي محسوبة في الرقم فوق. الفهرس مبني على قنوات يوتيوب العامة اللي بتنشر عظات نيافته، وكل عظة بتفتح على مصدرها الأصلي. الصور المصغرة ملك أصحاب القنوات.'));
     foot.appendChild(el('p', 'bv-foot-fresh', 'آخر تحديث للفهرس: ' + (window.BV_UPDATED || '29 ديسمبر 2026')));
     root.appendChild(foot);
 
