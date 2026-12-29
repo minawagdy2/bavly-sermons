@@ -133,7 +133,7 @@
     body.appendChild(el('span', 'bv-card-cat', s.cat));
     body.appendChild(el('span', 'bv-card-title', tidy(s.title)));
     var meta = el('span', 'bv-card-meta');
-    meta.appendChild(el('span', '', fmtDate(s.date, s.exact)));
+    meta.appendChild(el('span', '', fmtDate(s.date, s.exact) || 'تاريخ غير محدد'));
     if (s.views > 0) {
       meta.appendChild(el('span', 'bv-dot', '•'));
       meta.appendChild(el('span', '', fmtViews(s.views) + ' مشاهدة'));
@@ -212,7 +212,10 @@
     });
     filtered.sort(function (a, b) {
       if (state.sort === 'views') return b.views - a.views;
-      var da = a.date || '', db = b.date || '';
+      var da = a.date, db = b.date;
+      if (!da && !db) return 0;
+      if (!da) return 1;
+      if (!db) return -1;
       return state.sort === 'old' ? (da < db ? -1 : da > db ? 1 : 0) : (da > db ? -1 : da < db ? 1 : 0);
     });
 
