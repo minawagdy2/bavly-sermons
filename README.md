@@ -122,6 +122,10 @@ git add -A tr search && git commit -m "تحديث فهرس البحث الصوت
   Stop fetching for that hour and retry later. Never retry in a tight loop.
 - Partial refresh is fine: whatever came back is used; the rest stay unsearchable. Never
   invent or "repair" transcript text.
+- Some videos come back with YouTube's English auto-translation instead of the Arabic audio:
+  the fetched transcript contains no Arabic letters at all (seen on 4 of 5 videos in one batch,
+  e.g. `j0kduOn7TiE`). `ingest` rejects those, so the sermon stays unsearchable rather than being
+  indexed in the wrong language. Adding `&hl=ar&cc_lang_pref=ar` to the watch URL changed nothing.
 - A partial refresh must never publish a broken index: `build` refuses to shrink the index and
   restores `search/` from a snapshot on any integrity error. After any manual edit of `search/`,
   run `python3 scripts/refresh.py verify` before pushing.
