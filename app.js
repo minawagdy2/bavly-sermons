@@ -86,13 +86,14 @@
     h.appendChild(pat); h.appendChild(glow);
 
     var inner = el('div', 'bv-hero-inner');
-    var med = el('div', 'bv-medallion'); med.setAttribute('aria-label', 'مكان صورة نيافة الأنبا بافلي');
-    var r1 = el('div', 'bv-medallion-ring'); r1.setAttribute('aria-hidden', 'true');
-    var r2 = el('div', 'bv-medallion-ring bv-ring-2'); r2.setAttribute('aria-hidden', 'true');
-    med.appendChild(r1); med.appendChild(r2); med.appendChild(svgCross('bv-medallion-cross'));
-    var letter = el('span', 'bv-medallion-letter', 'ب'); letter.setAttribute('aria-hidden', 'true');
-    med.appendChild(letter);
-    inner.appendChild(med);
+    var portrait = el('div', 'bv-portrait');
+    var pimg = new Image();
+    pimg.src = './portrait.webp';
+    pimg.alt = 'نيافة الأنبا بافلي';
+    pimg.width = 760; pimg.height = 950;
+    pimg.decoding = 'async';
+    portrait.appendChild(pimg);
+    inner.appendChild(portrait);
     inner.appendChild(el('p', 'bv-eyebrow', 'نيافة الحبر الجليل'));
     inner.appendChild(el('h1', 'bv-name', 'الأنبا بافلي'));
     var rule = el('div', 'bv-rule'); rule.setAttribute('aria-hidden', 'true'); rule.appendChild(svgCross(''));
