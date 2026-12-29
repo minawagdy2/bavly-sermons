@@ -232,6 +232,27 @@
     root.innerHTML = '';
     root.appendChild(hero(ALL.length, new Set(ALL.map(function (s) { return s.ch; })).size, ALL[0]));
 
+    var talk = el('section', 'bv-talk'); talk.id = 'talk';
+    talk.appendChild(el('h2', 'bv-h2', 'ابحث في كلام العظات'));
+    talk.appendChild(el('p', 'bv-sub', 'اكتب جملة فاكرها من العظة، والموقع هجيبلك العظة والدقيقة اللي اتقالت فيها.'));
+    var twrap = el('label', 'bv-search');
+    var tq = el('input');
+    tq.type = 'search'; tq.id = 'bv-talk-q';
+    tq.placeholder = 'مثال: احنا سعداء النهارده بحضور نيافة الحبر الجليل';
+    tq.setAttribute('aria-label', 'ابحث في كلام العظات');
+    tq.setAttribute('autocomplete', 'off');
+    twrap.appendChild(tq); talk.appendChild(twrap);
+    var tout = el('div', 'bv-talk-out');
+    tout.appendChild(el('p', 'bv-talk-note', 'بندور جوه ' + TALK_COUNT + ' عظة ليها نص مكتوب على يوتيوب.'));
+    talk.appendChild(tout);
+    var ttimer = null;
+    tq.addEventListener('input', function () {
+      clearTimeout(ttimer);
+      var v = tq.value;
+      ttimer = setTimeout(function () { talkSearch(v, tout); }, 350);
+    });
+    root.appendChild(talk);
+
     var arch = el('section', 'bv-archive'); arch.id = 'archive';
     var head = el('div', 'bv-archive-head');
     head.appendChild(el('h2', 'bv-h2', 'الفهرس'));
@@ -348,6 +369,89 @@
   function render() {
     if (!UI) buildShell();
     renderResults();
+  }
+
+
+  var TALK = { docs: null, shards: {}, tr: {} };
+  var TALK_COUNT = 223;
+
+  function normAr(t) {
+    t = t.normalize('NFKC');
+    t = t.replace(/\[[^\]]*\]/g, ' ');
+    t = t.replace(/[\u064B-\u0652\u0670\u0640]/g, '');
+    t = t.replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+    t = t.replace(/[^\w\u0600-\u06FF ]/g, ' ');
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  function shardName(w) { return ('0000' + w.codePointAt(0).toString(16)).slice(-4); }
+  function byId(id) { for (var i = 0; i < ALL.length; i++) if (ALL[i].id === id) return ALL[i]; return null; }
+  function clock(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return (h ? h + ':' + p(m) : m) + ':' + p(s);
+  }
+
+  async function talkSearch(q, box) {
+    var nq = normAr(q);
+    var words = nq.split(' ').filter(function (w) { return w.length > 2; });
+    if (!words.length) { box.innerHTML = '<p class="bv-talk-note">اكتب كلمتين على الأقل.</p>'; return; }
+    box.innerHTML = '<p class="bv-talk-note">بندور…</p>';
+    try {
+      if (!TALK.docs) TALK.docs = await (await fetch('./search/docs.json', { cache: 'force-cache' })).json();
+      var sets = [];
+      for (var i = 0; i < words.length; i++) {
+        var w = words[i], key = w[0];
+        if (!TALK.shards[key]) {
+          var r = await fetch('./search/' + shardName(w) + '.json', { cache: 'force-cache' });
+          TALK.shards[key] = r.ok ? (await r.json()).t : {};
+        }
+        var arr = TALK.shards[key][w];
+        if (arr) sets.push(arr);   // كلمة مش موجودة في الفهرس (شايعة أو غلط) — بنتجاهلها
+      }
+      if (!sets.length) { box.innerHTML = '<p class="bv-talk-note">مفيش نتيجة للجملة دي. جرّب كلمات أقل أو أبسط.</p>'; return; }
+      sets.sort(function (a, b) { return a.length - b.length; });
+      var hits = sets[0].filter(function (di) {
+        for (var j = 1; j < sets.length; j++) if (sets[j].indexOf(di) === -1) return false;
+        return true;
+      });
+      if (!hits.length) { box.innerHTML = '<p class="bv-talk-note">مفيش نتيجة للجملة دي. جرّب كلمات أقل أو أبسط.</p>'; return; }
+      var out = el('div', 'bv-talk-hits');
+      var shown = 0;
+      for (var k = 0; k < hits.length && shown < 8; k++) {
+        var id = TALK.docs.docs[hits[k]];
+        var s = byId(id); if (!s) continue;
+        if (!TALK.tr[id]) {
+          var rr = await fetch('./tr/' + id + '.json', { cache: 'force-cache' });
+          if (!rr.ok) continue;
+          TALK.tr[id] = await rr.json();
+        }
+        var doc = TALK.tr[id];
+        var pos = doc.x.indexOf(nq);
+        if (pos < 0) pos = doc.x.indexOf(words[0]);
+        if (pos < 0) continue;
+        var secs = doc.s || s.secs || 1;
+        var at = Math.round(pos / Math.max(1, doc.x.length) * secs);
+        var from = Math.max(0, pos - 60), to = Math.min(doc.x.length, pos + nq.length + 90);
+        var hit = el('a', 'bv-hit');
+        hit.href = 'https://www.youtube.com/watch?v=' + id + '&t=' + at;
+        hit.target = '_blank'; hit.rel = 'noreferrer noopener';
+        hit.appendChild(el('span', 'bv-hit-title', tidy(s.title)));
+        hit.appendChild(el('span', 'bv-hit-meta', 'حوالي الدقيقة ' + clock(at) + ' · ' + chName(s.ch)));
+        var sn = el('span', 'bv-hit-snip');
+        sn.appendChild(document.createTextNode((from > 0 ? '… ' : '') + doc.x.slice(from, pos)));
+        var mk = el('mark', '', doc.x.slice(pos, pos + nq.length));
+        sn.appendChild(mk);
+        sn.appendChild(document.createTextNode(doc.x.slice(pos + nq.length, to) + (to < doc.x.length ? ' …' : '')));
+        hit.appendChild(sn);
+        out.appendChild(hit); shown++;
+      }
+      box.innerHTML = '';
+      if (!shown) { box.appendChild(el('p', 'bv-talk-note', 'لقينا العظة بس مش عارفين نحدد مكان الجملة.')); return; }
+      box.appendChild(out);
+    } catch (e) {
+      box.innerHTML = '<p class="bv-talk-note">تعذّر البحث دلوقتي. جرّب تاني.</p>';
+    }
   }
 
   fetch('./data.json', { cache: 'no-cache' })
