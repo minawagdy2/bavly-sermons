@@ -457,9 +457,12 @@
         }
         var hit = el('a', 'bv-hit');
         var at = null;
-        if (pos >= 0) {
+        if (pos >= 0 && doc && doc.x) {
           var secs = doc.s || s.secs || 1;
-          at = Math.round(pos / Math.max(1, doc.x.length) * secs);
+          var rate = doc.x.length / Math.max(1, secs);
+          if (rate >= 7) at = Math.round(pos / Math.max(1, doc.x.length) * secs);
+        }
+        if (at !== null) {
           hit.href = 'https://www.youtube.com/watch?v=' + id + '&t=' + at;
         } else {
           hit.href = 'https://www.youtube.com/watch?v=' + id;
@@ -469,9 +472,11 @@
         if (at === null) {
           hit.appendChild(el('span', 'bv-hit-meta', chName(s.ch) + ' · من أول العظة'));
           hit.appendChild(el('span', 'bv-hit-play', '▶ افتح العظة'));
-          hit.appendChild(el('span', 'bv-hit-snip', 'الجملة دي موجودة في العظة، بس مش قادرين نحدد دقيقتها بالظبط.'));
+          hit.appendChild(el('span', 'bv-hit-snip', (pos >= 0 ? 'الجملة دي موجودة في العظة، بس الترجمة بتاعتها مش دقيقة في التوقيت فمش قادرين نحدد الدقيقة. هتفتح من الأول.' : 'الجملة دي موجودة في العظة، بس مش قادرين نجيب نصها فمش هنحدد الدقيقة.')));
         } else {
-          hit.appendChild(el('span', 'bv-hit-meta', chName(s.ch) + ' · حوالي الدقيقة ' + clock(at)));
+          var meta = chName(s.ch) + ' · حوالي الدقيقة ' + clock(at);
+          if (found !== nq) meta += ' · المطابقة على «' + found + '» بس';
+          hit.appendChild(el('span', 'bv-hit-meta', meta));
           hit.appendChild(el('span', 'bv-hit-play', '▶ اسمع من ' + clock(at)));
           var from = Math.max(0, pos - 60), to = Math.min(doc.x.length, pos + found.length + 90);
           var sn = el('span', 'bv-hit-snip');
