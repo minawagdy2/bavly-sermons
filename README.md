@@ -104,7 +104,8 @@ python3 scripts/refresh.py fetchlist 25  # prints ready `tools web_fetch` comman
 # run those in the tools box; each writes /tmp/wfN.json and copies it into the workspace
 python3 scripts/refresh.py ingest /tmp/wf*.json
 python3 scripts/refresh.py build         # rebuild + integrity check, all-or-nothing
-git add -A tr search && git commit -m "تحديث فهرس البحث الصوتي" && git push
+python3 scripts/build_topics.py          # rebuild topics.json from the same transcripts
+git add -A tr search topics.json && git commit -m "تحديث فهرس البحث الصوتي" && git push
 ```
 
 **How to read the result**

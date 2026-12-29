@@ -92,7 +92,7 @@
     return s;
   }
 
-  var state = { q: '', cat: 'الكل', sort: 'new', limit: 24 };
+  var state = { q: '', cat: 'الكل', sort: 'new', limit: 24, topic: null };
   var ALL = [];
 
   function hero(total, channelCount, newest) {
@@ -263,6 +263,18 @@
     head.appendChild(sub);
     arch.appendChild(head);
 
+    var topBox = el('div', 'bv-topics');
+    var th = el('div', 'bv-topics-head');
+    th.appendChild(el('span', 'bv-topics-h', 'موضوعات من كلامه'));
+    th.appendChild(el('span', 'bv-topics-sub', 'مبنية على اللي اتقال في العظات نفسها، من النص المكتوب'));
+    topBox.appendChild(th);
+    var tchips = el('div', 'bv-topic-chips');
+    tchips.setAttribute('role', 'group'); tchips.setAttribute('aria-label', 'الموضوعات');
+    tchips.innerHTML = '<p class="bv-talk-note bv-topic-wait">بنجهّز الموضوعات…</p>';
+    topBox.appendChild(tchips);
+    arch.appendChild(topBox);
+    TOPICS.box = tchips;
+
     var row = el('div', 'bv-search-row');
     var wrap = el('label', 'bv-search');
     wrap.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -326,13 +338,16 @@
     root.appendChild(foot);
 
     UI = { input: input, sub: sub, chips: chips, results: results };
+    loadTopics();
   }
 
   function renderResults() {
     if (!UI) return;
     var nq = norm(state.q.trim());
+    var tset = (state.topic && TOPICS.map[state.topic]) ? TOPICS.map[state.topic].docs : null;
     var filtered = ALL.filter(function (s) {
-      return (state.cat === 'الكل' || s.cat === state.cat) && (!nq || s._hay.indexOf(nq) !== -1);
+      return (state.cat === 'الكل' || s.cat === state.cat) && (!nq || s._hay.indexOf(nq) !== -1) &&
+        (!tset || tset.indexOf(s.id) !== -1);
     });
     filtered.sort(function (a, b) {
       if (state.sort === 'views') return b.views - a.views;
@@ -343,7 +358,8 @@
       return state.sort === 'old' ? (da < db ? -1 : da > db ? 1 : 0) : (da > db ? -1 : da < db ? 1 : 0);
     });
 
-    UI.sub.textContent = filtered.length === ALL.length ? ALL.length + ' عظة' : filtered.length + ' عظة من ' + ALL.length;
+    var tpre = (state.topic && TOPICS.map[state.topic]) ? 'موضوع «' + TOPICS.map[state.topic].label + '»: ' : '';
+    UI.sub.textContent = tpre + (filtered.length === ALL.length ? ALL.length + ' عظة' : filtered.length + ' عظة من ' + ALL.length);
 
     for (var i = 0; i < UI.chips.children.length; i++) {
       var b = UI.chips.children[i];
@@ -375,6 +391,7 @@
   }
 
 
+  var TOPICS = { list: null, map: {}, box: null };
   var TALK = { docs: null, shards: {}, tr: {} };
   var TALK_COUNT = 424, TALK_NOTE = null;
 
@@ -393,6 +410,63 @@
     var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
     function p(n) { return (n < 10 ? '0' : '') + n; }
     return (h ? h + ':' + p(m) : m) + ':' + p(s);
+  }
+
+  function loadTopics() {
+    if (TOPICS.list) { drawTopics(); return; }
+    fetch('./topics.json', { cache: 'no-cache' }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (d) {
+      if (!d || !d.topics || !d.topics.length) { if (TOPICS.box) TOPICS.box.innerHTML = '<p class="bv-talk-note bv-topic-wait">الموضوعات مش جاهزة دلوقتي.</p>'; return; }
+      TOPICS.list = d.topics;
+      d.topics.forEach(function (t) { TOPICS.map[t.k] = t; });
+      drawTopics();
+    }).catch(function () {
+      if (TOPICS.box) TOPICS.box.innerHTML = '<p class="bv-talk-note bv-topic-wait">الموضوعات مش جاهزة دلوقتي.</p>';
+    });
+  }
+
+  function drawTopics() {
+    var box = TOPICS.box; if (!box || !TOPICS.list) return;
+    box.innerHTML = '';
+    TOPICS.list.forEach(function (t) {
+      var b = el('button', 'bv-chip bv-chip-topic');
+      b.type = 'button';
+      b.setAttribute('data-topic', t.k);
+      b.appendChild(document.createTextNode(t.label));
+      b.appendChild(el('span', 'bv-chip-n', String(t.n)));
+      b.addEventListener('click', function () { setTopic(t.k); });
+      box.appendChild(b);
+    });
+    var cl = el('button', 'bv-topic-clear', 'امسح الموضوع');
+    cl.type = 'button';
+    cl.addEventListener('click', function () { setTopic(null); });
+    box.appendChild(cl);
+    paintTopics();
+  }
+
+  function paintTopics() {
+    if (!TOPICS.box) return;
+    var bs = TOPICS.box.querySelectorAll('[data-topic]');
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute('data-topic') === state.topic;
+      if (on) bs[i].classList.add('is-on'); else bs[i].classList.remove('is-on');
+      bs[i].setAttribute('aria-pressed', String(on));
+    }
+    var cl = TOPICS.box.querySelector('.bv-topic-clear');
+    if (cl) cl.style.display = state.topic ? '' : 'none';
+  }
+
+  function setTopic(k) {
+    state.topic = (k && state.topic !== k) ? k : null;
+    state.cat = 'الكل';
+    state.limit = 24;
+    paintTopics();
+    renderResults();
+    if (state.topic) {
+      var arch = document.getElementById('archive');
+      if (arch && arch.scrollIntoView) arch.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   async function talkSearch(q, box) {
