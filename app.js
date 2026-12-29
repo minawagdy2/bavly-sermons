@@ -245,7 +245,8 @@
     twrap.appendChild(tq); talk.appendChild(twrap);
     talk.appendChild(el('p', 'bv-talk-hint', 'ده بحث في الكلام نفسه اللي اتقال، مش في عنوان العظة. لو بتدور على اسم عظة، استخدم البحث اللي تحت.'));
     var tout = el('div', 'bv-talk-out');
-    tout.appendChild(el('p', 'bv-talk-note', 'بندور جوه ' + TALK_COUNT + ' عظة ليها نص مكتوب على يوتيوب.'));
+    TALK_NOTE = el('p', 'bv-talk-note', 'بندور جوه العظات اللي ليها نص مكتوب على يوتيوب.');
+    tout.appendChild(TALK_NOTE);
     talk.appendChild(tout);
     var ttimer = null;
     tq.addEventListener('input', function () {
@@ -375,7 +376,7 @@
 
 
   var TALK = { docs: null, shards: {}, tr: {} };
-  var TALK_COUNT = 223;
+  var TALK_COUNT = 424, TALK_NOTE = null;
 
   function normAr(t) {
     t = t.normalize('NFKC');
@@ -401,7 +402,7 @@
     box.innerHTML = '<p class="bv-talk-note">بندور…</p>';
     try {
       if (!TALK.docs) TALK.docs = await (await fetch('./search/docs.json', { cache: 'force-cache' })).json();
-      var sets = [];
+      var sets = [], matched = [];
       for (var i = 0; i < words.length; i++) {
         var w = words[i], key = w[0];
         if (!TALK.shards[key]) {
@@ -409,48 +410,81 @@
           TALK.shards[key] = r.ok ? (await r.json()).t : {};
         }
         var arr = TALK.shards[key][w];
-        if (arr) sets.push(arr);   // كلمة مش موجودة في الفهرس (شايعة أو غلط) — بنتجاهلها
+        if (arr) { sets.push(arr); matched.push(w); }   // كلمة مش موجودة في الفهرس (شايعة أو غلط) — بنتجاهلها
       }
+      matched.sort(function (a, b) { return b.length - a.length; });
       if (!sets.length) { box.innerHTML = '<p class="bv-talk-note">مفيش نتيجة للجملة دي. جرّب كلمات أقل أو أبسط.</p>'; return; }
       sets.sort(function (a, b) { return a.length - b.length; });
-      var hits = sets[0].filter(function (di) {
-        for (var j = 1; j < sets.length; j++) if (sets[j].indexOf(di) === -1) return false;
-        return true;
-      });
+      var need = sets.length === 1 ? 1 : 2;
+      var score = {};
+      sets[0].forEach(function (di) { score[di] = 1; });
+      for (var si = 1; si < sets.length; si++) {
+        for (var di2 in score) {
+          if (sets[si].indexOf(+di2) !== -1) score[di2]++;
+        }
+      }
+      var hits = Object.keys(score).map(Number).filter(function (d) { return score[d] >= need; });
+      hits.sort(function (a, b) { return score[b] - score[a]; });
+      var loose = false;
+      if (!hits.length) { hits = sets[0].slice(0, 12); loose = true; }
       if (!hits.length) { box.innerHTML = '<p class="bv-talk-note">مفيش نتيجة للجملة دي. جرّب كلمات أقل أو أبسط.</p>'; return; }
       var out = el('div', 'bv-talk-hits');
       var shown = 0;
       for (var k = 0; k < hits.length && shown < 8; k++) {
         var id = TALK.docs.docs[hits[k]];
         var s = byId(id); if (!s) continue;
-        if (!TALK.tr[id]) {
-          var rr = await fetch('./tr/' + id + '.json', { cache: 'force-cache' });
-          if (!rr.ok) continue;
-          TALK.tr[id] = await rr.json();
+        var doc = null;
+        if (TALK.tr[id] !== null) {
+          if (!TALK.tr[id]) {
+            try {
+              var rr = await fetch('./tr/' + id + '.json', { cache: 'force-cache' });
+              TALK.tr[id] = rr.ok ? await rr.json() : null;
+            } catch (e) { TALK.tr[id] = null; }
+          }
+          doc = TALK.tr[id];
         }
-        var doc = TALK.tr[id];
-        var pos = doc.x.indexOf(nq);
-        if (pos < 0) pos = doc.x.indexOf(words[0]);
-        if (pos < 0) continue;
-        var secs = doc.s || s.secs || 1;
-        var at = Math.round(pos / Math.max(1, doc.x.length) * secs);
-        var from = Math.max(0, pos - 60), to = Math.min(doc.x.length, pos + nq.length + 90);
+        // مكان الجملة: بنجرّب الجملة كاملة، وبعدين أطول كلمة اتلقت في الفهرس (مضمونة موجودة في النص)
+        var pos = -1, found = nq;
+        if (doc && doc.x) {
+          pos = doc.x.indexOf(nq);
+          if (pos < 0) {
+            for (var m = 0; m < matched.length && pos < 0; m++) {
+              var at2 = doc.x.indexOf(matched[m]);
+              if (at2 >= 0) { pos = at2; found = matched[m]; }
+            }
+          }
+          if (pos < 0) { var w0 = doc.x.indexOf(words[0]); if (w0 >= 0) { pos = w0; found = words[0]; } }
+        }
         var hit = el('a', 'bv-hit');
-        hit.href = 'https://www.youtube.com/watch?v=' + id + '&t=' + at;
+        var at = null;
+        if (pos >= 0) {
+          var secs = doc.s || s.secs || 1;
+          at = Math.round(pos / Math.max(1, doc.x.length) * secs);
+          hit.href = 'https://www.youtube.com/watch?v=' + id + '&t=' + at;
+        } else {
+          hit.href = 'https://www.youtube.com/watch?v=' + id;
+        }
         hit.target = '_blank'; hit.rel = 'noreferrer noopener';
         hit.appendChild(el('span', 'bv-hit-title', tidy(s.title)));
-        hit.appendChild(el('span', 'bv-hit-meta', chName(s.ch) + ' · حوالي الدقيقة ' + clock(at)));
-        hit.appendChild(el('span', 'bv-hit-play', '▶ اسمع من ' + clock(at)));
-        var sn = el('span', 'bv-hit-snip');
-        sn.appendChild(document.createTextNode((from > 0 ? '… ' : '') + doc.x.slice(from, pos)));
-        var mk = el('mark', '', doc.x.slice(pos, pos + nq.length));
-        sn.appendChild(mk);
-        sn.appendChild(document.createTextNode(doc.x.slice(pos + nq.length, to) + (to < doc.x.length ? ' …' : '')));
-        hit.appendChild(sn);
+        if (at === null) {
+          hit.appendChild(el('span', 'bv-hit-meta', chName(s.ch) + ' · من أول العظة'));
+          hit.appendChild(el('span', 'bv-hit-play', '▶ افتح العظة'));
+          hit.appendChild(el('span', 'bv-hit-snip', 'الجملة دي موجودة في العظة، بس مش قادرين نحدد دقيقتها بالظبط.'));
+        } else {
+          hit.appendChild(el('span', 'bv-hit-meta', chName(s.ch) + ' · حوالي الدقيقة ' + clock(at)));
+          hit.appendChild(el('span', 'bv-hit-play', '▶ اسمع من ' + clock(at)));
+          var from = Math.max(0, pos - 60), to = Math.min(doc.x.length, pos + found.length + 90);
+          var sn = el('span', 'bv-hit-snip');
+          sn.appendChild(document.createTextNode((from > 0 ? '… ' : '') + doc.x.slice(from, pos)));
+          sn.appendChild(el('mark', '', doc.x.slice(pos, pos + found.length)));
+          sn.appendChild(document.createTextNode(doc.x.slice(pos + found.length, to) + (to < doc.x.length ? ' …' : '')));
+          hit.appendChild(sn);
+        }
         out.appendChild(hit); shown++;
       }
       box.innerHTML = '';
-      if (!shown) { box.appendChild(el('p', 'bv-talk-note', 'لقينا العظة بس مش عارفين نحدد مكان الجملة.')); return; }
+      if (!shown) { box.appendChild(el('p', 'bv-talk-note', 'مفيش نتيجة للجملة دي. جرّب كلمات أقل أو أبسط.')); return; }
+      if (loose) box.appendChild(el('p', 'bv-talk-note', 'مفيش تطابق كامل للجملة، دي أقرب عظات فيها كلمات منها.'));
       box.appendChild(out);
     } catch (e) {
       box.innerHTML = '<p class="bv-talk-note">تعذّر البحث دلوقتي. جرّب تاني.</p>';
@@ -466,6 +500,15 @@
         return da > db ? -1 : da < db ? 1 : 0;
       });
       render();
+      fetch('./search/docs.json', { cache: 'force-cache' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (d && d.count && TALK_NOTE) {
+            TALK_COUNT = d.count;
+            TALK_NOTE.textContent = 'بندور جوه ' + d.count + ' عظة ليها نص مكتوب على يوتيوب.';
+          }
+        })
+        .catch(function () {});
     })
     .catch(function () {
       document.getElementById('root').innerHTML = '<p class="bv-empty">تعذّر تحميل الفهرس. جرّب تحديث الصفحة.</p>';
