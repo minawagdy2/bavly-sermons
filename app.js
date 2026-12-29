@@ -401,12 +401,12 @@
     if (!words.length) { box.innerHTML = '<p class="bv-talk-note">اكتب كلمتين على الأقل.</p>'; return; }
     box.innerHTML = '<p class="bv-talk-note">بندور…</p>';
     try {
-      if (!TALK.docs) TALK.docs = await (await fetch('./search/docs.json', { cache: 'force-cache' })).json();
+      if (!TALK.docs) TALK.docs = await (await fetch('./search/docs.json', { cache: 'no-cache' })).json();
       var sets = [], matched = [];
       for (var i = 0; i < words.length; i++) {
         var w = words[i], key = w[0];
         if (!TALK.shards[key]) {
-          var r = await fetch('./search/' + shardName(w) + '.json', { cache: 'force-cache' });
+          var r = await fetch('./search/' + shardName(w) + '.json', { cache: 'no-cache' });
           TALK.shards[key] = r.ok ? (await r.json()).t : {};
         }
         var arr = TALK.shards[key][w];
@@ -500,7 +500,7 @@
         return da > db ? -1 : da < db ? 1 : 0;
       });
       render();
-      fetch('./search/docs.json', { cache: 'force-cache' })
+      fetch('./search/docs.json', { cache: 'no-cache' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
           if (d && d.count && TALK_NOTE) {
