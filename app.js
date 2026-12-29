@@ -16,7 +16,22 @@
     { name: 'قناة الحرية', id: 'AL Horreya TV', url: 'https://www.youtube.com/channel/UCf2RdyJddGKvfizYbWmZsEg' },
     { name: 'البابا شنودة كوكب القطر المصري', id: 'البابا شنودة كوكب', url: 'https://www.youtube.com/channel/UCllFD9bm-JbOJhPVt1y0Q-A' },
     { name: 'مي سات', id: 'Mesat', url: 'https://www.youtube.com/channel/UCFEaK3sSFvXQIgE3jTjqxcA' },
-    { name: 'مركز البابا اثناسيوس للتعليم المسيحي', id: 'مركز البابا اثناسيوس للتعليم المسيحي', url: 'https://www.youtube.com/channel/UC8gsrB99hxmi10HvWBvHJMQ' }
+    { name: 'مركز البابا اثناسيوس للتعليم المسيحي', id: 'مركز البابا اثناسيوس للتعليم المسيحي', url: 'https://www.youtube.com/channel/UC8gsrB99hxmi10HvWBvHJMQ' },
+    { name: 'Fady Filops ArtWork', id: 'Fady Filops ArtWork', url: 'https://www.youtube.com/channel/UC3F6k5tzG9PzllIJKMyNJGw' },
+    { name: 'Shams Elber شمس البر', id: 'Shams Elber شمس البر', url: 'https://www.youtube.com/channel/UCGnwjhpNATvXGjUpfxf38vw' },
+    { name: 'CTV Egypt', id: 'CTV Egypt', url: 'https://www.youtube.com/channel/UCYohbAToXhhGvZONgZ1xAGw' },
+    { name: 'كله للخير', id: 'كله للخير', url: 'https://www.youtube.com/channel/UCqzE9MXciNNTVgEgbI_TFkg' },
+    { name: 'Fr-cozman Youssef', id: 'Fr-cozman Youssef', url: 'https://www.youtube.com/channel/UCNnnJUO5QKM5IRGU09JMiZw' },
+    { name: 'برية شيهيت ميزان القلوب المسيحية', id: 'برية شيهيت ميزان القلوب المسيحية', url: 'https://www.youtube.com/channel/UCcZA7zZPShs_OZgfuZFZ7cg' },
+    { name: 'كنيسة العذراء والملاك رافائيل بالجواهر', id: 'كنيسة العذراء والملاك رافائيل بالجواهر', url: 'https://www.youtube.com/channel/UCAKvU1UlWN_Me3QuhnKogPg' },
+    { name: 'كنيسة الشهيدة مارينا والبابا كيرلس السادس بالدولى', id: 'كنيسة الشهيدة مارينا والبابا كيرلس السادس بالدولى', url: 'https://www.youtube.com/channel/UCn9Aoh2kC9UsIXfZutXvy5g' },
+    { name: 'Ava Athanasios Church', id: 'Ava Athanasios Church', url: 'https://www.youtube.com/channel/UCeQZcUb8ggk7c-PgNF7tzGQ' },
+    { name: 'Methmei STGeorgeSporting', id: 'Methmei STGeorgeSporting', url: 'https://www.youtube.com/channel/UCMA0J6Ei8Y79534VmOc1zeQ' },
+    { name: 'محب الآب', id: 'محب الآب', url: 'https://www.youtube.com/channel/UCw2wT2GVySnt_WUkW6lyDng' },
+    { name: 'الرسالة القبطية - The Coptic Message', id: 'الرسالة القبطية - The Coptic Message', url: 'https://www.youtube.com/channel/UCpSD_17BncbNcZJgI3gfygA' },
+    { name: 'Elkedeseen Church كنيسة القديسين', id: 'Elkedeseen Church كنيسة القديسين', url: 'https://www.youtube.com/channel/UCzD8zUXN27dEGKE1MAYm4DA' },
+    { name: 'Hl Drei Jünglinge كنيسة الثلاثة فتية القديسين', id: 'Hl Drei Jünglinge كنيسة الثلاثة فتية القديسين', url: 'https://www.youtube.com/channel/UC_QJdBDGnE9NKxADuVYGUGQ' },
+    { name: 'قناه كنيسه العذراء مريم عياد بك', id: 'قناه كنيسه العذراء مريم عياد بك', url: 'https://www.youtube.com/channel/UCgJ6UkgLRyc8bl3xRpyQfDA' }
   ];
   var CH_NAME = {};
   CHANNELS.forEach(function (c) { CH_NAME[c.id] = c.name; });

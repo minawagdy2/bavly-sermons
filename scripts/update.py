@@ -34,6 +34,21 @@ CHANNELS = [
     ('UCllFD9bm-JbOJhPVt1y0Q-A', 'البابا شنودة كوكب'),
     ('UCFEaK3sSFvXQIgE3jTjqxcA', 'Mesat'),
     ('UC8gsrB99hxmi10HvWBvHJMQ', 'مركز البابا اثناسيوس للتعليم المسيحي'),
+    ('UC3F6k5tzG9PzllIJKMyNJGw', 'Fady Filops ArtWork'),
+    ('UCGnwjhpNATvXGjUpfxf38vw', 'Shams Elber شمس البر'),
+    ('UCYohbAToXhhGvZONgZ1xAGw', 'CTV Egypt'),
+    ('UCqzE9MXciNNTVgEgbI_TFkg', 'كله للخير'),
+    ('UCNnnJUO5QKM5IRGU09JMiZw', 'Fr-cozman Youssef'),
+    ('UCcZA7zZPShs_OZgfuZFZ7cg', 'برية شيهيت ميزان القلوب المسيحية'),
+    ('UCAKvU1UlWN_Me3QuhnKogPg', 'كنيسة العذراء والملاك رافائيل بالجواهر'),
+    ('UCn9Aoh2kC9UsIXfZutXvy5g', 'كنيسة الشهيدة مارينا والبابا كيرلس السادس بالدولى'),
+    ('UCeQZcUb8ggk7c-PgNF7tzGQ', 'Ava Athanasios Church'),
+    ('UCMA0J6Ei8Y79534VmOc1zeQ', 'Methmei STGeorgeSporting'),
+    ('UCw2wT2GVySnt_WUkW6lyDng', 'محب الآب'),
+    ('UCpSD_17BncbNcZJgI3gfygA', 'الرسالة القبطية - The Coptic Message'),
+    ('UCzD8zUXN27dEGKE1MAYm4DA', 'Elkedeseen Church كنيسة القديسين'),
+    ('UC_QJdBDGnE9NKxADuVYGUGQ', 'Hl Drei Jünglinge كنيسة الثلاثة فتية القديسين'),
+    ('UCgJ6UkgLRyc8bl3xRpyQfDA', 'قناه كنيسه العذراء مريم عياد بك'),
 ]
 
 # لازم اسم نيافته بصيغة من صيغ التوقير
