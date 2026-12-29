@@ -56,3 +56,56 @@ https://www.youtube.com/feeds/videos.xml?channel_id=<CHANNEL_ID>
 البحث بالاسم على يوتيوب (إن أي فيديو مكتوب عليه اسمه، في العنوان أو الوصف) محتاج مفتاح
 YouTube Data API مجاني: ١٠٠ وحدة لكل بحث، و١٠ آلاف وحدة في اليوم = ١٠٠ بحث يوميًا.
 ده بيوسّع الاكتشاف لقنوات جديدة، لكنه لسه محتاج فلتر الاسم والاستبعاد اللي فوق.
+
+---
+
+## Refreshing the spoken-search index (maintenance runbook)
+
+`data.json` updates itself (hourly GitHub Actions workflow). The transcript index behind
+the spoken search ("من كلامه") does **not**, because YouTube serves no captions to GitHub's
+runners. It is refreshed from a machine that can run `tools web_fetch`.
+
+**What the refresh does:** for every sermon in `data.json` with no `tr/<id>.json`, fetch the
+YouTube watch page through the tools box (`tools web_fetch`), keep the `## Transcript` section,
+normalize it, rebuild `search/docs.json` plus the per-letter shards, verify integrity, push.
+
+**What it needs**
+- `tools web_fetch` (tools box). This is the only network YouTube still answers with captions.
+  From GitHub runners and from plain `urllib`/`curl` it returns **429** on the first request.
+- Python 3 (standard library only) and `git` in the workspace box.
+- A GitHub token with `Contents: read and write` on `minawagdy2/bavly-sermons`, stored in the
+  vault as the login **"GitHub — bavly-sermons refresh"** (username `minawagdy2`).
+  If that vault item is missing, create a fine-grained token (only `bavly-sermons`,
+  Contents = Read and write, 90 days) and save it there.
+
+**Steps**
+```bash
+cd /workspace/bavly-repo && git pull
+python3 scripts/refresh.py plan          # sermons 934 | with transcript 424 | missing 510
+python3 scripts/refresh.py fetchlist 25  # prints ready `tools web_fetch` commands, 5 URLs each
+# run those in the tools box; each writes /tmp/wfN.json and copies it into the workspace
+python3 scripts/refresh.py ingest /tmp/wf*.json
+python3 scripts/refresh.py build         # rebuild + integrity check, all-or-nothing
+git add -A tr search && git commit -m "تحديث فهرس البحث الصوتي" && git push
+```
+
+**How to read the result**
+- `ingest` prints `pages N | new transcripts M | skipped (no captions) K | total now T`.
+  `skipped` is normal: roughly half of his videos carry no Arabic captions.
+- `build` prints `build OK: docs N (was M)`. `verify` alone prints
+  `docs | shards | words | docs with no indexed word` and `integrity OK`.
+  Baseline at time of writing: docs 424, shards 72, words 54917, ~2.9 MB of shards.
+- On the live site (GitHub Pages caches ~10 minutes) open
+  https://minawagdy2.github.io/bavly-sermons/ , type a word from a newly added sermon in the
+  second search box, and check that the row's link carries `&t=<seconds>`.
+
+**Failure modes**
+- Bot wall: `blocked/failed <id> 429`, or a fetched page with no `## Transcript` section.
+  Stop fetching for that hour and retry later. Never retry in a tight loop.
+- Partial refresh is fine: whatever came back is used; the rest stay unsearchable. Never
+  invent or "repair" transcript text.
+- A partial refresh must never publish a broken index: `build` refuses to shrink the index and
+  restores `search/` from a snapshot on any integrity error. After any manual edit of `search/`,
+  run `python3 scripts/refresh.py verify` before pushing.
+- `.github/workflows/update.yml` must keep only the archive steps. Do not add transcript steps
+  back: they silently fetch 0 and make the log look like the index is refreshing.
