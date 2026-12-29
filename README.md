@@ -73,10 +73,28 @@ normalize it, rebuild `search/docs.json` plus the per-letter shards, verify inte
 - `tools web_fetch` (tools box). This is the only network YouTube still answers with captions.
   From GitHub runners and from plain `urllib`/`curl` it returns **429** on the first request.
 - Python 3 (standard library only) and `git` in the workspace box.
-- A GitHub token with `Contents: read and write` on `minawagdy2/bavly-sermons`, stored in the
-  vault as the login **"GitHub — bavly-sermons refresh"** (username `minawagdy2`).
-  If that vault item is missing, create a fine-grained token (only `bavly-sermons`,
-  Contents = Read and write, 90 days) and save it there.
+- Push access: a deploy key on the repo (Settings -> Deploy keys), title `bavly-refresh`,
+  with **Allow write access** ticked. A fresh agent makes its own in five clicks and needs no
+  stored secret:
+
+  ```bash
+  ssh-keygen -t ed25519 -f ~/.ssh/bavly_key -N "" -C "bavly-refresh"
+  cat ~/.ssh/bavly_key.pub
+  ```
+
+  then open https://github.com/minawagdy2/bavly-sermons/settings/keys -> Add deploy key,
+  paste the public key, tick "Allow write access", Add key. (The cloud browser is already
+  signed in as minawagdy2.) Clone with:
+
+  ```bash
+  export GIT_SSH_COMMAND="ssh -i ~/.ssh/bavly_key -o IdentitiesOnly=yes"
+  git clone git@github.com:minawagdy2/bavly-sermons.git && cd bavly-sermons
+  ```
+
+  One such key is also kept in Mina's vault as the login **"GitHub — bavly-sermons deploy key"**
+  (username `git`, password = the private key), for when he wants to hand it over himself.
+  Do not use a personal access token for this: GitHub shows a fine-grained token's value exactly
+  once, and every attempt to capture it here lost the value.
 
 **Steps**
 ```bash
