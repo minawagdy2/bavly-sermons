@@ -233,15 +233,17 @@
     root.appendChild(hero(ALL.length, new Set(ALL.map(function (s) { return s.ch; })).size, ALL[0]));
 
     var talk = el('section', 'bv-talk'); talk.id = 'talk';
-    talk.appendChild(el('h2', 'bv-h2', 'ابحث في كلام العظات'));
-    talk.appendChild(el('p', 'bv-sub', 'اكتب جملة فاكرها من العظة، والموقع هجيبلك العظة والدقيقة اللي اتقالت فيها.'));
-    var twrap = el('label', 'bv-search');
+    talk.appendChild(el('h2', 'bv-talk-h', 'من كلامه'));
+    talk.appendChild(el('p', 'bv-talk-sub', 'افتكر جملة؟ اكتبها زي ما سمعتها، وهنجيبلك العظة والدقيقة.'));
+    var twrap = el('label', 'bv-talk-search');
+    twrap.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h6a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4H9l-3 3V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 11.5h5M9.5 13.8h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
     var tq = el('input');
     tq.type = 'search'; tq.id = 'bv-talk-q';
-    tq.placeholder = 'مثال: احنا سعداء النهارده بحضور نيافة الحبر الجليل';
-    tq.setAttribute('aria-label', 'ابحث في كلام العظات');
+    tq.placeholder = 'اكتب جملة سمعتها منه في عظة…';
+    tq.setAttribute('aria-label', 'ابحث في الكلام اللي اتقال في العظات');
     tq.setAttribute('autocomplete', 'off');
     twrap.appendChild(tq); talk.appendChild(twrap);
+    talk.appendChild(el('p', 'bv-talk-hint', 'ده بحث في الكلام نفسه اللي اتقال، مش في عنوان العظة. لو بتدور على اسم عظة، استخدم البحث اللي تحت.'));
     var tout = el('div', 'bv-talk-out');
     tout.appendChild(el('p', 'bv-talk-note', 'بندور جوه ' + TALK_COUNT + ' عظة ليها نص مكتوب على يوتيوب.'));
     talk.appendChild(tout);
@@ -437,7 +439,8 @@
         hit.href = 'https://www.youtube.com/watch?v=' + id + '&t=' + at;
         hit.target = '_blank'; hit.rel = 'noreferrer noopener';
         hit.appendChild(el('span', 'bv-hit-title', tidy(s.title)));
-        hit.appendChild(el('span', 'bv-hit-meta', 'حوالي الدقيقة ' + clock(at) + ' · ' + chName(s.ch)));
+        hit.appendChild(el('span', 'bv-hit-meta', chName(s.ch) + ' · حوالي الدقيقة ' + clock(at)));
+        hit.appendChild(el('span', 'bv-hit-play', '▶ اسمع من ' + clock(at)));
         var sn = el('span', 'bv-hit-snip');
         sn.appendChild(document.createTextNode((from > 0 ? '… ' : '') + doc.x.slice(from, pos)));
         var mk = el('mark', '', doc.x.slice(pos, pos + nq.length));
