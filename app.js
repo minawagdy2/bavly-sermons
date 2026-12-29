@@ -1,0 +1,309 @@
+/* مكتبة عظات الأنبا بافلي — عرض ثابت يعمل من غير أي خادم */
+(function () {
+  'use strict';
+
+  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var CATS = ['عظات','مقتطفات','تأملات وقصص','نهضات وأعياد','عظات القداسات','اجتماعات الشباب','المحاكمة','تعليم لاهوتي'];
+  var CHANNELS = [
+    { name: 'كنيسة الملاك ميخائيل بمصطفى كامل', id: 'Almalak Church', url: 'https://www.youtube.com/channel/UC3O9vlP5bWNb3V2-YZMfkSg' },
+    { name: 'اجتماع شباب الملاك', id: 'Almalak Youth Meeting', url: 'https://www.youtube.com/channel/UCJPtX78Srx0T0kGE_LbJMiA' },
+    { name: 'مدرسة تيرانس للتعليم اللاهوتي', id: 'Tyrannus Seminary', url: 'https://www.youtube.com/channel/UCCf2WGJxC6FgyxRu5hcBMlw' },
+    { name: 'البداية والنهاية', id: 'البداية والنهاية', url: 'https://www.youtube.com/channel/UCX-brkCXibgRwTYs3sfhiaw' },
+    { name: 'العمق الأرثوذكسي', id: 'العمق الأرثوذكسي', url: 'https://www.youtube.com/channel/UCbtql40BuRDxbPPzq6Ga4nQ' },
+    { name: 'الحكاية القبطية', id: 'الحكاية القبطية', url: 'https://www.youtube.com/channel/UCPJfrGHJ4R4Ls6aMF-mkSDg' },
+    { name: 'الراعي الصالح', id: 'الراعي الصالح', url: 'https://www.youtube.com/channel/UComcMQHPk9H-s7Q8Kt_9K6Q' },
+    { name: 'Coptic Spirit', id: 'Coptic Spirit', url: 'https://www.youtube.com/channel/UCgOGOUjfcEYRtryX1BUvHog' },
+    { name: 'قناة الحرية', id: 'AL Horreya TV', url: 'https://www.youtube.com/channel/UCf2RdyJddGKvfizYbWmZsEg' },
+    { name: 'البابا شنودة كوكب القطر المصري', id: 'البابا شنودة كوكب', url: 'https://www.youtube.com/channel/UCllFD9bm-JbOJhPVt1y0Q-A' },
+    { name: 'مي سات', id: 'Mesat', url: 'https://www.youtube.com/channel/UCFEaK3sSFvXQIgE3jTjqxcA' }
+  ];
+  var CH_NAME = {};
+  CHANNELS.forEach(function (c) { CH_NAME[c.id] = c.name; });
+  function chName(id) { return CH_NAME[id] || id; }
+  function tidy(t) { return String(t || '').replace(/[\s\-–|:,]+$/, ''); }
+
+  function norm(s) {
+    return String(s || '').normalize('NFKD')
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[ؤئ]/g, 'و')
+      .toLowerCase();
+  }
+  function fmtDur(s) {
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return h > 0 ? h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0')
+                 : m + ':' + String(sec).padStart(2, '0');
+  }
+  function fmtDate(d, exact) {
+    if (!d) return '';
+    var p = d.split('-').map(Number);
+    return exact ? p[2] + ' ' + MONTHS[p[1] - 1] + ' ' + p[0] : MONTHS[p[1] - 1] + ' ' + p[0];
+  }
+  function fmtViews(v) { return v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1) + ' ألف' : String(v); }
+  function el(tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt != null) n.textContent = txt;
+    return n;
+  }
+  function svgCross(cls) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', cls); s.setAttribute('viewBox', '0 0 48 48'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = '<path d="M24 6v36M6 24h36" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>' +
+      '<path d="M24 12l4.5 4.5L24 21l-4.5-4.5z" fill="currentColor"/><circle cx="24" cy="24" r="2.6" fill="currentColor"/>';
+    return s;
+  }
+  function svgPlay(cls) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', cls); s.setAttribute('viewBox', '0 0 48 48'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = '<circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.65"/>' +
+      '<path d="M19.5 15.5 34 24 19.5 32.5z" fill="currentColor"/>';
+    return s;
+  }
+  function patternEl() {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('aria-hidden', 'true'); s.setAttribute('preserveAspectRatio', 'none');
+    var id = 'bvpat' + Math.random().toString(36).slice(2, 8);
+    s.innerHTML =
+      '<defs><pattern id="' + id + '" width="64" height="64" patternUnits="userSpaceOnUse">' +
+      '<g fill="none" stroke="#e0c07a" stroke-width="1" stroke-linejoin="round">' +
+      '<path d="M32 2 L62 32 L32 62 L2 32 Z" stroke-width="0.8"/>' +
+      '<path d="M0 0 L64 64M64 0 L0 64" stroke-width="0.4" opacity="0.55"/>' +
+      '<path d="M32 17v30M17 32h30" stroke-width="1.8"/>' +
+      '<path d="M32 27l5 5-5 5-5-5z" fill="#e0c07a" stroke="none"/>' +
+      '<path d="M0 -9v18M-9 0h18" stroke-width="1.2"/><path d="M64 -9v18M55 0h18" stroke-width="1.2"/>' +
+      '<path d="M0 55v18M-9 64h18" stroke-width="1.2"/><path d="M64 55v18M55 64h18" stroke-width="1.2"/>' +
+      '</g></pattern></defs><rect width="100%" height="100%" fill="url(#' + id + ')"/>';
+    return s;
+  }
+
+  var state = { q: '', cat: 'الكل', sort: 'new', limit: 24 };
+  var ALL = [];
+
+  function hero(total, channelCount, newest) {
+    var h = el('header', 'bv-hero');
+    var pat = el('div', 'bv-hero-pattern'); pat.setAttribute('aria-hidden', 'true'); pat.appendChild(patternEl());
+    var glow = el('div', 'bv-hero-glow'); glow.setAttribute('aria-hidden', 'true');
+    h.appendChild(pat); h.appendChild(glow);
+
+    var inner = el('div', 'bv-hero-inner');
+    var med = el('div', 'bv-medallion'); med.setAttribute('aria-label', 'مكان صورة نيافة الأنبا بافلي');
+    var r1 = el('div', 'bv-medallion-ring'); r1.setAttribute('aria-hidden', 'true');
+    var r2 = el('div', 'bv-medallion-ring bv-ring-2'); r2.setAttribute('aria-hidden', 'true');
+    med.appendChild(r1); med.appendChild(r2); med.appendChild(svgCross('bv-medallion-cross'));
+    var letter = el('span', 'bv-medallion-letter', 'ب'); letter.setAttribute('aria-hidden', 'true');
+    med.appendChild(letter);
+    inner.appendChild(med);
+    inner.appendChild(el('p', 'bv-eyebrow', 'نيافة الحبر الجليل'));
+    inner.appendChild(el('h1', 'bv-name', 'الأنبا بافلي'));
+    var rule = el('div', 'bv-rule'); rule.setAttribute('aria-hidden', 'true'); rule.appendChild(svgCross(''));
+    inner.appendChild(rule);
+    inner.appendChild(el('p', 'bv-title', 'أسقف عام قطاع المنتزة وشباب الإسكندرية'));
+    inner.appendChild(el('p', 'bv-lede', 'مكتبة عظاته اللي على يوتيوب، مجموعة في مكان واحد. ابحث، اختار التقسيم اللي يناسبك، واتفرج من غير ما تدور في القنوات.'));
+
+    var stats = el('div', 'bv-stats');
+    [[total, 'عظة في الفهرس'], [channelCount, 'قناة مصدر'], [newest ? fmtDate(newest.date, newest.exact) : '—', 'آخر عظة مضافة']].forEach(function (pair) {
+      var s = el('div', 'bv-stat');
+      s.appendChild(el('span', 'bv-stat-num', String(pair[0])));
+      s.appendChild(el('span', 'bv-stat-label', pair[1]));
+      stats.appendChild(s);
+    });
+    inner.appendChild(stats);
+    var cta = el('a', 'bv-hero-cta', 'اتصفح العظات'); cta.href = '#archive';
+    inner.appendChild(cta);
+    h.appendChild(inner);
+    return h;
+  }
+
+  function card(s) {
+    var b = el('button', 'bv-card');
+    b.type = 'button';
+    b.setAttribute('aria-label', tidy(s.title) + ' — ' + fmtDur(s.secs));
+    var media = el('span', 'bv-card-media');
+    var img = new Image();
+    img.src = 'https://i.ytimg.com/vi/' + s.id + '/mqdefault.jpg'; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+    media.appendChild(img);
+    if (s.secs > 0) {
+      var dur = el('span', 'bv-card-dur', fmtDur(s.secs)); dur.setAttribute('dir', 'ltr');
+      media.appendChild(dur);
+    }
+    var play = el('span', 'bv-card-play'); play.appendChild(svgPlay('')); media.appendChild(play);
+    b.appendChild(media);
+    var body = el('span', 'bv-card-body');
+    body.appendChild(el('span', 'bv-card-cat', s.cat));
+    body.appendChild(el('span', 'bv-card-title', tidy(s.title)));
+    var meta = el('span', 'bv-card-meta');
+    meta.appendChild(el('span', '', fmtDate(s.date, s.exact)));
+    if (s.views > 0) {
+      meta.appendChild(el('span', 'bv-dot', '•'));
+      meta.appendChild(el('span', '', fmtViews(s.views) + ' مشاهدة'));
+    }
+    body.appendChild(meta);
+    b.appendChild(body);
+    b.addEventListener('click', function () { openDetail(s); });
+    return b;
+  }
+
+  var dialog = null;
+  function ensureDialog() {
+    if (dialog) return dialog;
+    dialog = el('dialog', 'bv-dialog');
+    dialog.addEventListener('close', function () { document.body.classList.remove('bv-lock'); });
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+    document.body.appendChild(dialog);
+    return dialog;
+  }
+  function openDetail(s) {
+    var d = ensureDialog();
+    d.innerHTML = '';
+    var inner = el('div', 'bv-dialog-inner');
+    var close = el('button', 'bv-close', '✕');
+    close.type = 'button'; close.setAttribute('aria-label', 'إغلاق');
+    close.addEventListener('click', function () { d.close(); });
+    inner.appendChild(close);
+    var link = el('a', 'bv-dialog-media');
+    link.href = 'https://www.youtube.com/watch?v=' + s.id; link.target = '_blank'; link.rel = 'noreferrer noopener';
+    var img = new Image(); img.src = 'https://i.ytimg.com/vi/' + s.id + '/mqdefault.jpg'; img.alt = ''; link.appendChild(img);
+    var pl = el('span', 'bv-dialog-play'); pl.appendChild(svgPlay('')); link.appendChild(pl);
+    inner.appendChild(link);
+    inner.appendChild(el('p', 'bv-dialog-cat', s.cat));
+    inner.appendChild(el('h2', 'bv-dialog-title', tidy(s.title)));
+    var dl = el('dl', 'bv-facts');
+    function fact(label, value, dir) {
+      var w = el('div');
+      w.appendChild(el('dt', '', label));
+      var dd = el('dd', '', value); if (dir) dd.setAttribute('dir', dir);
+      w.appendChild(dd); dl.appendChild(w); return dd;
+    }
+    if (s.date) {
+      var dd = fact('التاريخ', fmtDate(s.date, s.exact));
+      if (!s.exact) { var ap = el('span', 'bv-approx', ' (تقريبي)'); dd.appendChild(ap); }
+    }
+    if (s.secs > 0) fact('المدة', fmtDur(s.secs), 'ltr');
+    if (s.views > 0) fact('المشاهدات', s.views.toLocaleString('en-US'));
+    fact('المصدر', chName(s.ch));
+    inner.appendChild(dl);
+    var watch = el('a', 'bv-watch', 'شاهد العظة على يوتيوب');
+    watch.href = 'https://www.youtube.com/watch?v=' + s.id; watch.target = '_blank'; watch.rel = 'noreferrer noopener';
+    inner.appendChild(watch);
+    if (s.alts && s.alts.length) {
+      var alts = el('div', 'bv-alts');
+      alts.appendChild(el('p', 'bv-alts-label', 'متاحة كمان على'));
+      var ul = el('ul');
+      s.alts.forEach(function (a) {
+        var li = el('li');
+        var l = el('a', '', chName(a.ch));
+        l.href = 'https://www.youtube.com/watch?v=' + a.id; l.target = '_blank'; l.rel = 'noreferrer noopener';
+        li.appendChild(l); ul.appendChild(li);
+      });
+      alts.appendChild(ul); inner.appendChild(alts);
+    }
+    d.appendChild(inner);
+    if (typeof d.showModal === 'function') d.showModal();
+    else d.setAttribute('open', '');
+  }
+
+  function render() {
+    var root = document.getElementById('root');
+    root.innerHTML = '';
+    var nq = norm(state.q.trim());
+    var filtered = ALL.filter(function (s) {
+      return (state.cat === 'الكل' || s.cat === state.cat) && (!nq || s._hay.indexOf(nq) !== -1);
+    });
+    filtered.sort(function (a, b) {
+      if (state.sort === 'views') return b.views - a.views;
+      var da = a.date || '', db = b.date || '';
+      return state.sort === 'old' ? (da < db ? -1 : da > db ? 1 : 0) : (da > db ? -1 : da < db ? 1 : 0);
+    });
+
+    root.appendChild(hero(ALL.length, new Set(ALL.map(function (s) { return s.ch; })).size, ALL[0]));
+
+    var arch = el('section', 'bv-archive'); arch.id = 'archive';
+    var head = el('div', 'bv-archive-head');
+    head.appendChild(el('h2', 'bv-h2', 'الفهرس'));
+    head.appendChild(el('p', 'bv-sub', filtered.length === ALL.length ? ALL.length + ' عظة' : filtered.length + ' عظة من ' + ALL.length));
+    arch.appendChild(head);
+
+    var row = el('div', 'bv-search-row');
+    var wrap = el('label', 'bv-search');
+    wrap.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    var input = el('input');
+    input.type = 'search'; input.value = state.q; input.placeholder = 'ابحث باسم العظة أو الموضوع';
+    input.setAttribute('aria-label', 'ابحث في العظات');
+    var timer = null;
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { state.q = input.value; state.limit = 24; render(); }, 140);
+    });
+    wrap.appendChild(input); row.appendChild(wrap);
+
+    var sortWrap = el('div', 'bv-sort');
+    var lab = el('label', '', 'ترتيب'); lab.setAttribute('for', 'bv-sort');
+    sortWrap.appendChild(lab);
+    var sel = el('select'); sel.id = 'bv-sort';
+    [['new', 'الأحدث أولًا'], ['old', 'الأقدم أولًا'], ['views', 'الأكثر مشاهدة']].forEach(function (o) {
+      var op = el('option', '', o[1]); op.value = o[0];
+      if (state.sort === o[0]) op.selected = true;
+      sel.appendChild(op);
+    });
+    sel.addEventListener('change', function () { state.sort = sel.value; state.limit = 24; render(); });
+    sortWrap.appendChild(sel); row.appendChild(sortWrap);
+    arch.appendChild(row);
+
+    var chips = el('div', 'bv-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'التقسيمات');
+    var counts = {};
+    ALL.forEach(function (s) { counts[s.cat] = (counts[s.cat] || 0) + 1; });
+    ['الكل'].concat(CATS).forEach(function (c) {
+      var b = el('button', 'bv-chip' + (state.cat === c ? ' is-on' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(state.cat === c));
+      b.appendChild(document.createTextNode(c));
+      b.appendChild(el('span', 'bv-chip-n', String(c === 'الكل' ? ALL.length : (counts[c] || 0))));
+      b.addEventListener('click', function () { state.cat = c; state.limit = 24; render(); });
+      chips.appendChild(b);
+    });
+    arch.appendChild(chips);
+
+    if (!filtered.length) {
+      arch.appendChild(el('p', 'bv-empty', 'مفيش عظة بالاسم ده. جرّب كلمة تانية أو اختار «الكل».'));
+    } else {
+      var grid = el('div', 'bv-grid');
+      filtered.slice(0, state.limit).forEach(function (s) { grid.appendChild(card(s)); });
+      arch.appendChild(grid);
+    }
+    if (state.limit < filtered.length) {
+      var more = el('button', 'bv-more', 'اعرض المزيد (' + (filtered.length - state.limit) + ')');
+      more.type = 'button';
+      more.addEventListener('click', function () { state.limit += 36; render(); });
+      arch.appendChild(more);
+    }
+    root.appendChild(arch);
+
+    var foot = el('footer', 'bv-foot');
+    foot.appendChild(svgCross('bv-foot-cross'));
+    foot.appendChild(el('h3', 'bv-foot-h', 'من فين بنجمع العظات'));
+    var ul = el('ul', 'bv-sources');
+    CHANNELS.forEach(function (c) {
+      var li = el('li');
+      var a = el('a', '', c.name); a.href = c.url; a.target = '_blank'; a.rel = 'noreferrer noopener';
+      li.appendChild(a); ul.appendChild(li);
+    });
+    foot.appendChild(ul);
+    foot.appendChild(el('p', 'bv-foot-note', 'الفهرس مبني على قنوات يوتيوب العامة اللي بتنشر عظات نيافته، وكل عظة بتفتح على مصدرها الأصلي. الصور المصغرة ملك أصحاب القنوات.'));
+    foot.appendChild(el('p', 'bv-foot-fresh', 'آخر تحديث للفهرس: ' + (window.BV_UPDATED || '29 ديسمبر 2026')));
+    root.appendChild(foot);
+  }
+
+  fetch('./data.json', { cache: 'no-cache' })
+    .then(function (r) { return r.json(); })
+    .then(function (rows) {
+      ALL = rows.map(function (s) { s._hay = norm(s.title + ' ' + s.cat + ' ' + chName(s.ch)); return s; });
+      ALL.sort(function (a, b) {
+        var da = a.date || '', db = b.date || '';
+        return da > db ? -1 : da < db ? 1 : 0;
+      });
+      render();
+    })
+    .catch(function () {
+      document.getElementById('root').innerHTML = '<p class="bv-empty">تعذّر تحميل الفهرس. جرّب تحديث الصفحة.</p>';
+    });
+})();
