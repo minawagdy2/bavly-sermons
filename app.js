@@ -209,40 +209,34 @@
     else d.setAttribute('open', '');
   }
 
-  function render() {
+  var UI = null;
+
+  function buildShell() {
     var root = document.getElementById('root');
     root.innerHTML = '';
-    var nq = norm(state.q.trim());
-    var filtered = ALL.filter(function (s) {
-      return (state.cat === 'الكل' || s.cat === state.cat) && (!nq || s._hay.indexOf(nq) !== -1);
-    });
-    filtered.sort(function (a, b) {
-      if (state.sort === 'views') return b.views - a.views;
-      var da = a.date, db = b.date;
-      if (!da && !db) return 0;
-      if (!da) return 1;
-      if (!db) return -1;
-      return state.sort === 'old' ? (da < db ? -1 : da > db ? 1 : 0) : (da > db ? -1 : da < db ? 1 : 0);
-    });
-
     root.appendChild(hero(ALL.length, new Set(ALL.map(function (s) { return s.ch; })).size, ALL[0]));
 
     var arch = el('section', 'bv-archive'); arch.id = 'archive';
     var head = el('div', 'bv-archive-head');
     head.appendChild(el('h2', 'bv-h2', 'الفهرس'));
-    head.appendChild(el('p', 'bv-sub', filtered.length === ALL.length ? ALL.length + ' عظة' : filtered.length + ' عظة من ' + ALL.length));
+    var sub = el('p', 'bv-sub', '');
+    head.appendChild(sub);
     arch.appendChild(head);
 
     var row = el('div', 'bv-search-row');
     var wrap = el('label', 'bv-search');
     wrap.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     var input = el('input');
-    input.type = 'search'; input.value = state.q; input.placeholder = 'ابحث باسم العظة أو الموضوع';
+    input.type = 'search'; input.id = 'bv-q'; input.value = state.q;
+    input.placeholder = 'ابحث باسم العظة أو الموضوع';
     input.setAttribute('aria-label', 'ابحث في العظات');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('enterkeyhint', 'search');
     var timer = null;
     input.addEventListener('input', function () {
       clearTimeout(timer);
-      timer = setTimeout(function () { state.q = input.value; state.limit = 24; render(); }, 140);
+      var v = input.value;
+      timer = setTimeout(function () { state.q = v; state.limit = 24; renderResults(); }, 200);
     });
     wrap.appendChild(input); row.appendChild(wrap);
 
@@ -255,7 +249,7 @@
       if (state.sort === o[0]) op.selected = true;
       sel.appendChild(op);
     });
-    sel.addEventListener('change', function () { state.sort = sel.value; state.limit = 24; render(); });
+    sel.addEventListener('change', function () { state.sort = sel.value; state.limit = 24; renderResults(); });
     sortWrap.appendChild(sel); row.appendChild(sortWrap);
     arch.appendChild(row);
 
@@ -263,29 +257,18 @@
     var counts = {};
     ALL.forEach(function (s) { counts[s.cat] = (counts[s.cat] || 0) + 1; });
     ['الكل'].concat(CATS).forEach(function (c) {
-      var b = el('button', 'bv-chip' + (state.cat === c ? ' is-on' : ''));
+      var b = el('button', 'bv-chip');
       b.type = 'button';
-      b.setAttribute('aria-pressed', String(state.cat === c));
+      b.setAttribute('data-cat', c);
       b.appendChild(document.createTextNode(c));
       b.appendChild(el('span', 'bv-chip-n', String(c === 'الكل' ? ALL.length : (counts[c] || 0))));
-      b.addEventListener('click', function () { state.cat = c; state.limit = 24; render(); });
+      b.addEventListener('click', function () { state.cat = c; state.limit = 24; renderResults(); });
       chips.appendChild(b);
     });
     arch.appendChild(chips);
 
-    if (!filtered.length) {
-      arch.appendChild(el('p', 'bv-empty', 'مفيش عظة بالاسم ده. جرّب كلمة تانية أو اختار «الكل».'));
-    } else {
-      var grid = el('div', 'bv-grid');
-      filtered.slice(0, state.limit).forEach(function (s) { grid.appendChild(card(s)); });
-      arch.appendChild(grid);
-    }
-    if (state.limit < filtered.length) {
-      var more = el('button', 'bv-more', 'اعرض المزيد (' + (filtered.length - state.limit) + ')');
-      more.type = 'button';
-      more.addEventListener('click', function () { state.limit += 36; render(); });
-      arch.appendChild(more);
-    }
+    var results = el('div', 'bv-results');
+    arch.appendChild(results);
     root.appendChild(arch);
 
     var foot = el('footer', 'bv-foot');
@@ -301,6 +284,54 @@
     foot.appendChild(el('p', 'bv-foot-note', 'الفهرس مبني على قنوات يوتيوب العامة اللي بتنشر عظات نيافته، وكل عظة بتفتح على مصدرها الأصلي. الصور المصغرة ملك أصحاب القنوات.'));
     foot.appendChild(el('p', 'bv-foot-fresh', 'آخر تحديث للفهرس: ' + (window.BV_UPDATED || '29 ديسمبر 2026')));
     root.appendChild(foot);
+
+    UI = { input: input, sub: sub, chips: chips, results: results };
+  }
+
+  function renderResults() {
+    if (!UI) return;
+    var nq = norm(state.q.trim());
+    var filtered = ALL.filter(function (s) {
+      return (state.cat === 'الكل' || s.cat === state.cat) && (!nq || s._hay.indexOf(nq) !== -1);
+    });
+    filtered.sort(function (a, b) {
+      if (state.sort === 'views') return b.views - a.views;
+      var da = a.date, db = b.date;
+      if (!da && !db) return 0;
+      if (!da) return 1;
+      if (!db) return -1;
+      return state.sort === 'old' ? (da < db ? -1 : da > db ? 1 : 0) : (da > db ? -1 : da < db ? 1 : 0);
+    });
+
+    UI.sub.textContent = filtered.length === ALL.length ? ALL.length + ' عظة' : filtered.length + ' عظة من ' + ALL.length;
+
+    for (var i = 0; i < UI.chips.children.length; i++) {
+      var b = UI.chips.children[i];
+      var on = b.getAttribute('data-cat') === state.cat;
+      if (on) b.classList.add('is-on'); else b.classList.remove('is-on');
+      b.setAttribute('aria-pressed', String(on));
+    }
+
+    var box = UI.results;
+    box.innerHTML = '';
+    if (!filtered.length) {
+      box.appendChild(el('p', 'bv-empty', 'مفيش عظة بالاسم ده. جرّب كلمة تانية أو اختار «الكل».'));
+      return;
+    }
+    var grid = el('div', 'bv-grid');
+    filtered.slice(0, state.limit).forEach(function (s) { grid.appendChild(card(s)); });
+    box.appendChild(grid);
+    if (state.limit < filtered.length) {
+      var more = el('button', 'bv-more', 'اعرض المزيد (' + (filtered.length - state.limit) + ')');
+      more.type = 'button';
+      more.addEventListener('click', function () { state.limit += 36; renderResults(); });
+      box.appendChild(more);
+    }
+  }
+
+  function render() {
+    if (!UI) buildShell();
+    renderResults();
   }
 
   fetch('./data.json', { cache: 'no-cache' })
